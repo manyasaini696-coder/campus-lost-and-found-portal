@@ -38,6 +38,8 @@ itemForm.addEventListener("submit", function(event) {
     const itemName = document.getElementById("itemName").value.trim();
     const type = document.getElementById("itemType").value;
     const location = locationInput.value.trim();
+
+    // Preserve the reporter name entered in the form
     const reporter = document.getElementById("reporter").value.trim();
 
     const file = itemImage.files[0];
@@ -104,7 +106,8 @@ function reportItem(itemName, type, location, reporter, image) {
 
         claimedBy: null,
 
-        reporter: reporter,
+        // Store original reporter name for deletion verification
+        reporter: reporter.trim(),
 
         image: image
 
@@ -134,7 +137,7 @@ function displayItems() {
 
     itemGallery.innerHTML = "";
 
-    const searchValue = searchInput.value.toLowerCase();
+    const searchValue = searchInput.value.toLowerCase().trim();
 
     const selectedType = filterType.value;
 
@@ -183,7 +186,7 @@ function displayItems() {
             ? `<button class="claim-btn" data-action="claim" data-id="${item.id}">Claim</button>`
             : "";
 
-        // Delete button is available for reporter verification
+        // Delete button - reporter name verification required
         const deleteButton = `
             <button class="delete-btn"
                 data-action="delete"
@@ -198,8 +201,8 @@ function displayItems() {
 
             <div class="item-details">
 
-                <span class="tag ${item.type}">
-                    ${item.type}
+                <span class="tag ${escapeHTML(item.type)}">
+                    ${escapeHTML(item.type)}
                 </span>
 
                 <h3>${escapeHTML(item.itemName)}</h3>
@@ -333,6 +336,7 @@ function claim(id) {
 
 function deleteItem(id) {
 
+    // Find the selected item
     const item = items.find(function(item) {
         return item.id === id;
     });
@@ -342,30 +346,52 @@ function deleteItem(id) {
         return;
     }
 
-    // Verify reporter name
+    // Check that the original reporter name exists
+    if (!item.reporter || !item.reporter.trim()) {
+        alert("Reporter information is unavailable. Item cannot be deleted.");
+        return;
+    }
+
+    // Ask for the original reporter's name
     const enteredName = prompt(
         "Enter the original reporter's name to delete this item:"
     );
 
-    if (!enteredName ||
-        enteredName.trim().toLowerCase() !== item.reporter.trim().toLowerCase()) {
-
-        alert("Only the original reporter can delete this item.");
+    // Cancel if the user presses Cancel or enters nothing
+    if (enteredName === null || !enteredName.trim()) {
+        alert("Deletion cancelled. Reporter name is required.");
         return;
     }
 
+    // Compare names without considering uppercase/lowercase
+    const originalReporter = item.reporter.trim().toLowerCase();
+
+    const providedReporter = enteredName.trim().toLowerCase();
+
+    // Verify reporter ownership
+    if (providedReporter !== originalReporter) {
+
+        alert("Incorrect reporter name! Only the original reporter can delete this item.");
+
+        return;
+    }
+
+    // Ask for final confirmation
     const confirmation = confirm(
-        "Are you sure you want to delete this item?"
+        "Reporter verified successfully. Are you sure you want to delete this item?"
     );
 
     if (confirmation) {
 
+        // DELETE - Remove item from array
         items = items.filter(function(item) {
             return item.id !== id;
         });
 
+        // Update Local Storage
         saveItems();
 
+        // Refresh gallery and dashboard
         displayItems();
 
         alert("Item deleted successfully!");
