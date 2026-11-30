@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusFind | Lost & Found Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <h2>Campus<span>Find</span></h2>
+
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#items">Items</a></li>
+                <li><a href="#report">Report Item</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <h1>Lost Something? Find It Here!</h1>
+        <p>A smart campus platform to report and recover lost belongings.</p>
+
+        <a href="#report" class="hero-btn">Report an Item</a>
+    </section>
+
+    <!-- Dashboard Statistics -->
+    <section class="stats">
+        <div class="stat-card">
+            <h2 id="totalItems">0</h2>
+            <p>Total Items</p>
+        </div>
+
+        <div class="stat-card">
+            <h2 id="lostItems">0</h2>
+            <p>Lost Items</p>
+        </div>
+
+        <div class="stat-card">
+            <h2 id="foundItems">0</h2>
+            <p>Found Items</p>
+        </div>
+
+        <div class="stat-card">
+            <h2 id="claimedItems">0</h2>
+            <p>Claimed Items</p>
+        </div>
+    </section>
+
+    <!-- Report Form -->
+    <section class="report-section" id="report">
+        <h2>Report a Lost or Found Item</h2>
+
+        <form id="itemForm">
+
+            <input type="text" id="itemName"
+                placeholder="Enter item name" required>
+
+            <select id="itemType" required>
+                <option value="">Select Item Type</option>
+                <option value="Lost">Lost</option>
+                <option value="Found">Found</option>
+            </select>
+
+            <input type="text" id="location"
+                placeholder="Enter location" required>
+
+            <input type="text" id="reporter"
+                placeholder="Your name / Student ID" required>
+
+            <input type="file" id="itemImage"
+                accept="image/*">
+
+            <button type="button" id="locationBtn">
+                Fetch My Location
+            </button>
+
+            <button type="submit">Submit Report</button>
+
+        </form>
+
+        <p id="locationStatus"></p>
+    </section>
+
+    <!-- Items Gallery -->
+    <section class="items-section" id="items">
+
+        <h2>Available Items</h2>
+
+        <div class="filters">
+
+            <input type="text" id="searchInput"
+                placeholder="Search items...">
+
+            <select id="filterType">
+                <option value="All">All Items</option>
+                <option value="Lost">Lost Items</option>
+                <option value="Found">Found Items</option>
+            </select>
+
+        </div>
+
+        <div id="itemGallery" class="item-gallery"></div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 CampusFind | Lost & Found Portal</p>
+        <p>Helping students recover their belongings.</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

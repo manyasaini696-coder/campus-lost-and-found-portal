@@ -1,0 +1,504 @@
+
+// ======================================
+// CAMPUS LOST AND FOUND PORTAL
+// ======================================
+
+// Get HTML elements
+const itemForm = document.getElementById("itemForm");
+const itemGallery = document.getElementById("itemGallery");
+
+const searchInput = document.getElementById("searchInput");
+const filterType = document.getElementById("filterType");
+
+const locationInput = document.getElementById("location");
+const locationBtn = document.getElementById("locationBtn");
+
+const itemImage = document.getElementById("itemImage");
+
+// ======================================
+// ARRAY AND OBJECT
+// ======================================
+
+// Retrieve items from Local Storage
+let items = JSON.parse(localStorage.getItem("campusItems")) || [];
+
+// Save data
+function saveItems() {
+    localStorage.setItem("campusItems", JSON.stringify(items));
+}
+
+// ======================================
+// CREATE - REPORT ITEM
+// ======================================
+
+itemForm.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const itemName = document.getElementById("itemName").value.trim();
+    const type = document.getElementById("itemType").value;
+    const location = locationInput.value.trim();
+    const reporter = document.getElementById("reporter").value.trim();
+
+    const file = itemImage.files[0];
+
+    // Validation
+    if (!itemName || !location || !reporter) {
+        alert("Please fill all required fields.");
+        return;
+    }
+
+    if (type !== "Lost" && type !== "Found") {
+        alert("Item type must be Lost or Found.");
+        return;
+    }
+
+    // Handle image
+    if (file) {
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select a valid image.");
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Image must be smaller than 2 MB.");
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function() {
+            reportItem(itemName, type, location, reporter, reader.result);
+        };
+
+        reader.readAsDataURL(file);
+
+    } else {
+        reportItem(itemName, type, location, reporter, "");
+    }
+
+});
+
+// ======================================
+// REPORT ITEM FUNCTION
+// ======================================
+
+function reportItem(itemName, type, location, reporter, image) {
+
+    const newItem = {
+
+        id: Date.now(),
+
+        itemName: itemName,
+
+        type: type,
+
+        location: location,
+
+        date: new Date().toISOString(),
+
+        claimed: false,
+
+        claimedDate: null,
+
+        reporter: reporter,
+
+        image: image
+
+    };
+
+    // Add object to array
+    items.push(newItem);
+
+    // Save in Local Storage
+    saveItems();
+
+    // Update webpage
+    displayItems();
+
+    // Reset form
+    itemForm.reset();
+
+    alert("Item reported successfully!");
+
+}
+
+// ======================================
+// READ - DISPLAY ITEMS
+// ======================================
+
+function displayItems() {
+
+    itemGallery.innerHTML = "";
+
+    const searchValue = searchInput.value.toLowerCase();
+
+    const selectedType = filterType.value;
+
+    // Filter unclaimed items, search and category
+    const filteredItems = items.filter(function(item) {
+
+        const matchesSearch =
+            item.itemName.toLowerCase().includes(searchValue);
+
+        const matchesType =
+            selectedType === "All" || item.type === selectedType;
+
+        return !item.claimed && matchesSearch && matchesType;
+
+    });
+
+    if (filteredItems.length === 0) {
+
+        itemGallery.innerHTML =
+            '<p class="empty-message">No available items found.</p>';
+
+    }
+
+    filteredItems.forEach(function(item) {
+
+        const card = document.createElement("div");
+
+        card.className = "item-card";
+
+        const imageSource = item.image || "";
+
+        const imageHTML = imageSource
+            ? `<img src="${imageSource}" alt="Item image">`
+            : `<div class="image-placeholder">No Image Available</div>`;
+
+        const daysAgo = getDaysAgo(item.date);
+
+        const claimButton = item.type === "Found"
+            ? `<button class="claim-btn" data-action="claim" data-id="${item.id}">Claim</button>`
+            : "";
+
+         const deleteButton = `
+             <button class="delete-btn"
+                 data-action="delete"
+                    data-id="${item.id}">
+                        Delete
+                         </button>
+                                    `;
+
+        card.innerHTML = `
+
+            ${imageHTML}
+
+            <div class="item-details">
+
+                <span class="tag ${item.type}">
+                    ${item.type}
+                </span>
+
+                <h3>${escapeHTML(item.itemName)}</h3>
+
+                <p><strong>Location:</strong> ${escapeHTML(item.location)}</p>
+
+                <p><strong>Reported by:</strong> ${escapeHTML(item.reporter)}</p>
+
+                <p><strong>Date:</strong> ${new Date(item.date).toLocaleDateString()}</p>
+
+                <p><strong>Posted:</strong> ${daysAgo}</p>
+
+                <div class="card-buttons">
+
+                    ${claimButton}
+
+                    ${deleteButton}
+
+                </div>
+
+            </div>
+
+        `;
+
+        itemGallery.appendChild(card);
+
+    });
+
+    updateStatistics();
+
+}
+
+// Prevent user-provided text from becoming HTML
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, function(character) {
+
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[character];
+
+    });
+
+}
+
+// ======================================
+// DAYS AGO FUNCTION
+// ======================================
+
+function getDaysAgo(date) {
+
+    const currentDate = new Date();
+
+    const itemDate = new Date(date);
+
+    const difference = currentDate - itemDate;
+
+    const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+
+    if (days === 0) {
+        return "Today";
+    }
+
+    if (days === 1) {
+        return "1 day ago";
+    }
+
+    return days + " days ago";
+
+}
+
+// ======================================
+// UPDATE - CLAIM ITEM
+// ======================================
+
+function claim(id) {
+
+    const item = items.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!item) {
+        alert("Item not found.");
+        return;
+    }
+
+    if (item.type !== "Found" || item.claimed) {
+        alert("This item cannot be claimed.");
+        return;
+    }
+
+    const confirmation = confirm(
+        "Are you sure you want to claim this item?"
+    );
+
+    if (confirmation) {
+
+        item.claimed = true;
+
+        item.claimedDate = new Date().toISOString();
+
+        const claimantName = prompt("Enter your name to claim this item:");
+
+        if (!claimantName || !claimantName.trim()) {
+         return;
+                    }
+
+        item.claimedBy = claimantName.trim();
+
+        saveItems();
+
+        displayItems();
+
+        alert("Item claimed successfully!");
+
+    }
+
+}
+
+// ======================================
+// DELETE - REPORTER ONLY
+// ======================================
+
+function deleteItem(id) {
+
+    const item = items.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!item) {
+        alert("Item not found.");
+        return;
+    }
+
+    // Ask for reporter identity
+    const enteredName = prompt(
+        "Enter the reporter name to verify deletion:"
+    );
+
+    if (!enteredName || 
+        enteredName.trim().toLowerCase() !== item.reporter.trim().toLowerCase()) {
+
+        alert("Only the original reporter can delete this item.");
+        return;
+    }
+
+    const confirmation = confirm(
+        "Are you sure you want to delete this item?"
+    );
+
+    if (confirmation) {
+
+        items = items.filter(function(item) {
+            return item.id !== id;
+        });
+
+        saveItems();
+        displayItems();
+
+        alert("Item deleted successfully!");
+    }
+}
+
+// ======================================
+// EVENT DELEGATION - CLAIM AND DELETE
+// ======================================
+
+itemGallery.addEventListener("click", function(event) {
+
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const id = Number(button.dataset.id);
+
+    if (button.dataset.action === "claim") {
+        claim(id);
+    }
+
+    if (button.dataset.action === "delete") {
+        deleteItem(id);
+    }
+
+});
+
+// ======================================
+// SEARCH AND FILTER
+// ======================================
+
+searchInput.addEventListener("input", displayItems);
+
+filterType.addEventListener("change", displayItems);
+
+// ======================================
+// DASHBOARD STATISTICS
+// ======================================
+
+function updateStatistics() {
+
+    const total = items.length;
+
+    const lost = items.filter(function(item) {
+        return item.type === "Lost" && !item.claimed;
+    }).length;
+
+    const found = items.filter(function(item) {
+        return item.type === "Found" && !item.claimed;
+    }).length;
+
+    const claimed = items.filter(function(item) {
+        return item.claimed;
+    }).length;
+
+    document.getElementById("totalItems").textContent = total;
+
+    document.getElementById("lostItems").textContent = lost;
+
+    document.getElementById("foundItems").textContent = found;
+
+    document.getElementById("claimedItems").textContent = claimed;
+
+}
+
+// ======================================
+// GEOLOCATION API + FETCH API
+// ======================================
+
+locationBtn.addEventListener("click", getLocation);
+
+async function getLocation() {
+
+    const status = document.getElementById("locationStatus");
+
+    if (!navigator.geolocation) {
+
+        status.textContent = "Geolocation is not supported.";
+
+        return;
+
+    }
+
+    status.textContent = "Fetching location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        async function(position) {
+
+            const latitude = position.coords.latitude;
+
+            const longitude = position.coords.longitude;
+
+            try {
+
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Location API request failed.");
+                }
+
+                const data = await response.json();
+
+                locationInput.value =
+                    data.display_name || `${latitude}, ${longitude}`;
+
+                status.textContent = "Location fetched successfully!";
+
+            }
+
+            catch(error) {
+
+                console.error(error);
+
+                locationInput.value =
+                    `${latitude}, ${longitude}`;
+
+                status.textContent =
+                    "Address unavailable. Coordinates added instead.";
+
+            }
+
+        },
+
+        function(error) {
+
+            status.textContent =
+                "Unable to fetch location. Allow location permission.";
+
+            console.error(error);
+
+        },
+
+        {
+            enableHighAccuracy: false,
+            timeout: 10000
+        }
+
+    );
+
+}
+
+// ======================================
+// INITIALIZE APPLICATION
+// ======================================
+
+displayItems();
+
