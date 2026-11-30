@@ -102,6 +102,8 @@ function reportItem(itemName, type, location, reporter, image) {
 
         claimedDate: null,
 
+        claimedBy: null,
+
         reporter: reporter,
 
         image: image
@@ -136,7 +138,7 @@ function displayItems() {
 
     const selectedType = filterType.value;
 
-    // Filter unclaimed items, search and category
+    // FILTER - Search and filter unclaimed items
     const filteredItems = items.filter(function(item) {
 
         const matchesSearch =
@@ -148,6 +150,13 @@ function displayItems() {
         return !item.claimed && matchesSearch && matchesType;
 
     });
+
+    // MAP - Create a list of visible item names
+    const visibleItemNames = filteredItems.map(function(item) {
+        return item.itemName;
+    });
+
+    console.log("Visible item names:", visibleItemNames);
 
     if (filteredItems.length === 0) {
 
@@ -174,13 +183,14 @@ function displayItems() {
             ? `<button class="claim-btn" data-action="claim" data-id="${item.id}">Claim</button>`
             : "";
 
-         const deleteButton = `
-             <button class="delete-btn"
-                 data-action="delete"
-                    data-id="${item.id}">
-                        Delete
-                         </button>
-                                    `;
+        // Delete button is available for reporter verification
+        const deleteButton = `
+            <button class="delete-btn"
+                data-action="delete"
+                data-id="${item.id}">
+                Delete
+            </button>
+        `;
 
         card.innerHTML = `
 
@@ -222,7 +232,10 @@ function displayItems() {
 
 }
 
-// Prevent user-provided text from becoming HTML
+// ======================================
+// PREVENT HTML INJECTION
+// ======================================
+
 function escapeHTML(value) {
 
     return String(value).replace(/[&<>"']/g, function(character) {
@@ -285,6 +298,13 @@ function claim(id) {
         return;
     }
 
+    // Ask claimant name
+    const claimantName = prompt("Enter your name to claim this item:");
+
+    if (!claimantName || !claimantName.trim()) {
+        return;
+    }
+
     const confirmation = confirm(
         "Are you sure you want to claim this item?"
     );
@@ -294,12 +314,6 @@ function claim(id) {
         item.claimed = true;
 
         item.claimedDate = new Date().toISOString();
-
-        const claimantName = prompt("Enter your name to claim this item:");
-
-        if (!claimantName || !claimantName.trim()) {
-         return;
-                    }
 
         item.claimedBy = claimantName.trim();
 
@@ -328,12 +342,12 @@ function deleteItem(id) {
         return;
     }
 
-    // Ask for reporter identity
+    // Verify reporter name
     const enteredName = prompt(
-        "Enter the reporter name to verify deletion:"
+        "Enter the original reporter's name to delete this item:"
     );
 
-    if (!enteredName || 
+    if (!enteredName ||
         enteredName.trim().toLowerCase() !== item.reporter.trim().toLowerCase()) {
 
         alert("Only the original reporter can delete this item.");
@@ -351,10 +365,13 @@ function deleteItem(id) {
         });
 
         saveItems();
+
         displayItems();
 
         alert("Item deleted successfully!");
+
     }
+
 }
 
 // ======================================
@@ -388,32 +405,53 @@ searchInput.addEventListener("input", displayItems);
 filterType.addEventListener("change", displayItems);
 
 // ======================================
-// DASHBOARD STATISTICS
+// DASHBOARD STATISTICS - REDUCE
 // ======================================
 
 function updateStatistics() {
 
-    const total = items.length;
+    // REDUCE - Calculate all statistics in one pass
+    const statistics = items.reduce(function(result, item) {
 
-    const lost = items.filter(function(item) {
-        return item.type === "Lost" && !item.claimed;
-    }).length;
+        result.total++;
 
-    const found = items.filter(function(item) {
-        return item.type === "Found" && !item.claimed;
-    }).length;
+        if (item.claimed) {
 
-    const claimed = items.filter(function(item) {
-        return item.claimed;
-    }).length;
+            result.claimed++;
 
-    document.getElementById("totalItems").textContent = total;
+        } else if (item.type === "Lost") {
 
-    document.getElementById("lostItems").textContent = lost;
+            result.lost++;
 
-    document.getElementById("foundItems").textContent = found;
+        } else if (item.type === "Found") {
 
-    document.getElementById("claimedItems").textContent = claimed;
+            result.found++;
+
+        }
+
+        return result;
+
+    }, {
+
+        total: 0,
+        lost: 0,
+        found: 0,
+        claimed: 0
+
+    });
+
+    // Update dashboard
+    document.getElementById("totalItems").textContent =
+        statistics.total;
+
+    document.getElementById("lostItems").textContent =
+        statistics.lost;
+
+    document.getElementById("foundItems").textContent =
+        statistics.found;
+
+    document.getElementById("claimedItems").textContent =
+        statistics.claimed;
 
 }
 
@@ -501,4 +539,3 @@ async function getLocation() {
 // ======================================
 
 displayItems();
-
